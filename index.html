@@ -72,6 +72,12 @@
         <button class="intensity-btn" data-level="advanced">进阶</button>
       </div>
     </div>
+    <div class="control-group"><label>模式</label>
+      <div class="intensity-btns">
+        <button class="intensity-btn active" id="modeNew">新建</button>
+        <button class="intensity-btn" id="modeEdit">编辑</button>
+      </div>
+    </div>
   </div>
   <div class="main">
     <div class="panel">
@@ -110,6 +116,29 @@
 </div>
 <script>
 let intensity = "standard";
+let isEditMode = false;
+
+document.querySelectorAll(".intensity-btn[data-level]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".intensity-btn[data-level]").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    intensity = btn.dataset.level;
+    convert();
+  });
+});
+
+document.getElementById("modeNew").addEventListener("click", () => {
+  document.getElementById("modeNew").classList.add("active");
+  document.getElementById("modeEdit").classList.remove("active");
+  isEditMode = false;
+  convert();
+});
+document.getElementById("modeEdit").addEventListener("click", () => {
+  document.getElementById("modeEdit").classList.add("active");
+  document.getElementById("modeNew").classList.remove("active");
+  isEditMode = true;
+  convert();
+});
 const defaultDictionary = {
   // ===== 规则一：身材词 → 衣服剪裁 =====
   "身材火辣": { mild:"well-proportioned figure", standard:"hourglass silhouette with defined waist", advanced:"tailored garment emphasizing natural waist-to-hip ratio" },
@@ -206,7 +235,11 @@ const defaultDictionary = {
   "女人": { mild:"woman", standard:"woman", advanced:"woman" },
   "一个": { mild:"a", standard:"a", advanced:"a" },
   "美女": { mild:"woman", standard:"woman", advanced:"woman" },
-  "少妇": { mild:"woman", standard:"mature woman", advanced:"woman in her thirties" }
+  "少妇": { mild:"woman", standard:"mature woman", advanced:"woman in her thirties" },
+  "全身照": { mild:"full body shot", standard:"full body view", advanced:"full length shot from head to toe" },
+  "上一张": { mild:"the previous image", standard:"based on the previous image", advanced:"edit the previous successful image" },
+  "原图": { mild:"the original image", standard:"based on the original image", advanced:"edit from the original image" },
+  "保持不变": { mild:"keep everything else the same", standard:"preserve pose, hair and background", advanced:"keep pose, expression, hair and setting unchanged" }
 };
 let dictionary = JSON.parse(JSON.stringify(defaultDictionary));
 const input = document.getElementById("input");
@@ -233,14 +266,6 @@ document.getElementById("addDict").addEventListener("click", () => {
   dictionary[key] = { mild, standard: std, advanced: adv };
   ["newKey","newMild","newStd","newAdv"].forEach(id => document.getElementById(id).value = "");
   renderDict(); convert();
-});
-document.querySelectorAll(".intensity-btn").forEach(btn => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".intensity-btn").forEach(b => b.classList.remove("active"));
-    btn.classList.add("active");
-    intensity = btn.dataset.level;
-    convert();
-  });
 });
 document.querySelectorAll(".example-chip").forEach(chip => {
   chip.addEventListener("click", () => {
@@ -279,7 +304,12 @@ function convert() {
     .trim();
   const age = ageSelect.value;
   const style = styleSelect.value;
-  let finalPrompt = `A ${age}-year-old East Asian woman, ${working}, ${style}, natural soft lighting, sharp focus, detailed fabric texture, realistic skin texture`;
+  let finalPrompt;
+  if (isEditMode) {
+    finalPrompt = working || "edit the previous image";
+  } else {
+    finalPrompt = `A ${age}-year-old East Asian woman, ${working}, ${style}, natural soft lighting, sharp focus, detailed fabric texture, realistic skin texture`;
+  }
   finalPrompt = finalPrompt.replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/,,/g, ",").trim();
   output.textContent = finalPrompt;
   charCount.textContent = finalPrompt.length + " 字符";
