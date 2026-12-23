@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>提示词自动转换</title>
+<style>
+  :root { --bg:#f7f6f3; --text:#1a1a1a; --muted:#6b6b6b; --accent:#c45c4a; --border:#e8e6e1; --input-bg:#faf9f7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--text); line-height:1.6; }
+  .container { max-width:1100px; margin:0 auto; padding:24px 20px 80px; }
+  h1 { font-size:28px; margin:0 0 12px; }
+  .subtitle { font-size:15px; color:var(--muted); margin:0 0 16px; }
+  .rules { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .rule-pill { background:#fff; border:1px solid var(--border); border-radius:20px; padding:6px 14px; font-size:13px; }
+  .controls { background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px 20px; display:flex; gap:20px; flex-wrap:wrap; align-items:center; margin-bottom:20px; }
+  .control-group { display:flex; align-items:center; gap:8px; }
+  .control-group label { font-size:13px; color:var(--muted); }
+  select { border:1px solid var(--border); background:var(--input-bg); border-radius:8px; padding:6px 12px; font-size:14px; }
+  .intensity-btns { display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+  .intensity-btn { border:none; border-right:1px solid var(--border); background:#fff; padding:7px 16px; font-size:13px; cursor:pointer; }
+  .intensity-btn:last-child { border-right:none; }
+  .intensity-btn.active { background:var(--accent); color:#fff; }
+  .main { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  @media (max-width:800px) { .main { grid-template-columns:1fr; } }
+  .panel { background:#fff; border:1px solid var(--border); border-radius:12px; padding:18px; }
+  .panel h3 { margin:0 0 12px; font-size:15px; }
+  textarea { width:100%; min-height:200px; border:1px solid var(--border); border-radius:8px; padding:12px; font-size:14px; line-height:1.7; resize:vertical; background:var(--input-bg); font-family:inherit; }
+  .output-box { min-height:200px; background:#1a1a1a; color:#f0f0f0; border-radius:8px; padding:14px; font-size:14px; line-height:1.7; white-space:pre-wrap; }
+  .output-box.empty { color:#888; }
+  .actions { display:flex; gap:10px; margin-top:12px; align-items:center; }
+  button { border:none; border-radius:8px; padding:8px 16px; font-size:14px; cursor:pointer; }
+  .btn-primary { background:var(--accent); color:#fff; }
+  .char-count { margin-left:auto; font-size:12px; color:var(--muted); }
+  .examples { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .example-chip { background:#f5f4f1; border:1px solid var(--border); border-radius:16px; padding:5px 12px; font-size:12px; cursor:pointer; }
+  .replacements { margin-top:14px; font-size:13px; }
+  .rep-item { background:#faf9f7; border-left:3px solid var(--accent); padding:6px 10px; margin-bottom:6px; border-radius:0 6px 6px 0; }
+  .rep-from { color:#c45c4a; font-weight:500; }
+  .rep-to { color:#2a6b4a; }
+  .dict-section { margin-top:28px; background:#fff; border:1px solid var(--border); border-radius:12px; padding:18px; }
+  .dict-add { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+  .dict-add input { flex:1; min-width:120px; border:1px solid var(--border); border-radius:8px; padding:8px 10px; font-size:13px; }
+  .dict-list { max-height:220px; overflow-y:auto; font-size:13px; }
+  .dict-row { display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #f0eeea; }
+  .dict-row button { background:none; border:none; color:#c45c4a; cursor:pointer; font-size:12px; }
+  footer { margin-top:32px; font-size:12px; color:#999; text-align:center; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>把直白的话，换成看得见的形状</h1>
+    <p class="subtitle">把粗稿粘进左边，工具按词库自动替换，输出可直接使用的英文提示词。</p>
+    <div class="rules">
+      <span class="rule-pill">规则一 身材词 → 衣服剪裁</span>
+      <span class="rule-pill">规则二 暴露词 → 几何位置</span>
+      <span class="rule-pill">规则三 感觉词 → 动作与氛围</span>
+    </div>
+  </header>
+  <div class="controls">
+    <div class="control-group"><label>年龄</label>
+      <select id="age"><option value="22">22岁</option><option value="25">25岁</option><option value="28">28岁</option><option value="30">30岁</option><option value="35">35岁</option></select>
+    </div>
+    <div class="control-group"><label>画风</label>
+      <select id="style"><option value="realistic photography">写实摄影</option><option value="cinematic photography">电影感摄影</option><option value="fashion editorial">时尚大片</option><option value="studio portrait">棚拍肖像</option></select>
+    </div>
+    <div class="control-group"><label>转换强度</label>
+      <div class="intensity-btns">
+        <button class="intensity-btn" data-level="mild">温和</button>
+        <button class="intensity-btn active" data-level="standard">标准</button>
+        <button class="intensity-btn" data-level="advanced">进阶</button>
+      </div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="panel">
+      <h3>原始描述</h3>
+      <textarea id="input" placeholder="例如：一个身材火辣的女人，胸部丰满，细腰大长腿，穿性感的黑丝、高跟鞋，坐在扶手椅上妖媚地回头看镜头"></textarea>
+      <div class="examples">
+        <span style="font-size:12px;color:#888;">试一句：</span>
+        <button class="example-chip" data-text="一个身材火辣的女人，胸部丰满，细腰大长腿，穿性感的黑丝、高跟鞋，坐在扶手椅上妖媚地回头看镜头">坐姿扶手椅</button>
+        <button class="example-chip" data-text="穿着薄纱的女人，胸部若隐若现，曲线毕露，低胸深V">薄料低胸</button>
+        <button class="example-chip" data-text="站在窗边的女人，身材好，穿情趣内衣，诱惑地看镜头">站姿内衣</button>
+        <button class="example-chip" id="clearBtn">清空</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>转换后的提示词（英文）</h3>
+      <div class="output-box empty" id="output">在左边输入描述，这里会实时生成。</div>
+      <div class="actions">
+        <button class="btn-primary" id="copyBtn">复制提示词</button>
+        <span class="char-count" id="charCount">0 字符</span>
+      </div>
+      <div class="replacements" id="replacements"></div>
+    </div>
+  </div>
+  <div class="dict-section">
+    <h3>词库管理（可增删，刷新后重置）</h3>
+    <div class="dict-add">
+      <input id="newKey" placeholder="中文词" />
+      <input id="newMild" placeholder="温和" />
+      <input id="newStd" placeholder="标准" />
+      <input id="newAdv" placeholder="进阶" />
+      <button class="btn-primary" id="addDict">添加</button>
+    </div>
+    <div class="dict-list" id="dictList"></div>
+  </div>
+  <footer>本地工具 · 词库可自行扩展</footer>
+</div>
+<script>
+let intensity = "standard";
+const defaultDictionary = {
+  // ===== 规则一：身材词 → 衣服剪裁 =====
+  "身材火辣": { mild:"well-proportioned figure", standard:"hourglass silhouette with defined waist", advanced:"tailored garment emphasizing natural waist-to-hip ratio" },
+  "身材好": { mild:"slim figure", standard:"balanced proportions with natural curves", advanced:"garment cut following anatomical landmarks" },
+  "胸部丰满": { mild:"fuller bust", standard:"fitted bodice following natural bust contour", advanced:"bodice with princess seams and underbust definition" },
+  "胸大": { mild:"fuller chest", standard:"structured bodice accommodating natural volume", advanced:"bust dart placement following chest geometry" },
+  "大胸": { mild:"fuller bust", standard:"fitted bodice with natural volume", advanced:"fabric tension across chest plane with defined underbust" },
+  "巨乳": { mild:"very full bust", standard:"structured bodice with substantial volume", advanced:"deep underbust seam and fabric tension across full chest plane" },
+  "爆乳": { mild:"very full bust", standard:"highly structured bodice accommodating volume", advanced:"strong fabric tension and defined underbust contour" },
+  "细腰": { mild:"slim waist", standard:"waist definition through tailored seams", advanced:"cinched waistline at natural waist, side seams curving inward" },
+  "大长腿": { mild:"long legs", standard:"elongated leg line from hip to ankle", advanced:"hem placement and vertical seams emphasizing leg proportion" },
+  "长腿": { mild:"long legs", standard:"elongated lower body proportion", advanced:"vertical seam lines creating leg length" },
+  "翘臀": { mild:"curved hips", standard:"hip contour defined by garment fit", advanced:"hip seam placement and fabric stretch across gluteal plane" },
+  "丰满": { mild:"fuller figure", standard:"generous curves accommodated by fabric drape", advanced:"garment volume distribution following body volume" },
+  "苗条": { mild:"slim", standard:"slender silhouette", advanced:"narrow garment cut with minimal ease" },
+  "S型身材": { mild:"curvy figure", standard:"hourglass proportions", advanced:"contrasting garment volume at bust, waist and hip" },
+  "曲线": { mild:"curves", standard:"body contour visible through fit", advanced:"form-fitting garment following body geometry" },
+  "曲线毕露": { mild:"curves visible", standard:"body contour visible through fitted garment", advanced:"form-fitting garment with zero ease" },
+  "肉感": { mild:"soft figure", standard:"soft body contour with natural volume", advanced:"fabric drape following soft tissue volume" },
+  "骨感": { mild:"slim", standard:"lean silhouette", advanced:"minimal ease garment following bone structure" },
+
+  // ===== 规则二：暴露词 → 几何位置 =====
+  "性感": { mild:"form-fitting", standard:"close-fitting garment with strategic neckline and hem", advanced:"neckline at mid-sternum, hem at mid-thigh, fabric following contour" },
+  "暴露": { mild:"revealing cut", standard:"fitted silhouette with moderate coverage", advanced:"neckline at collarbone, hem below mid-thigh" },
+  "低胸": { mild:"lower neckline", standard:"V-neckline ending at mid-sternum", advanced:"neckline apex 4-5cm below collarbone" },
+  "深V": { mild:"deep V neck", standard:"V-neckline with apex at sternum", advanced:"V-neckline apex at xiphoid process level" },
+  "开胸": { mild:"open neckline", standard:"wide neckline revealing collarbone", advanced:"neckline opening to mid-sternum with structured edge" },
+  "黑丝": { mild:"black stockings", standard:"sheer black hosiery to mid-thigh", advanced:"sheer black nylon hosiery, welt at mid-thigh, subtle sheen" },
+  "丝袜": { mild:"stockings", standard:"sheer hosiery", advanced:"sheer nylon hosiery with controlled sheen" },
+  "高跟鞋": { mild:"high heels", standard:"pointed-toe stiletto heels", advanced:"closed pointed-toe pump with 10cm stiletto heel" },
+  "薄纱": { mild:"sheer fabric", standard:"lightweight sheer overlay", advanced:"semi-transparent chiffon with controlled opacity by layer" },
+  "若隐若现": { mild:"subtle through fabric", standard:"partially visible through fabric", advanced:"opacity gradient denser at core, more translucent at edges" },
+  "凸点": { mild:"fabric contour", standard:"fabric tension revealing underlying form", advanced:"fabric under tension conforming to anatomical contour" },
+  "透视": { mild:"sheer", standard:"semi-transparent fabric", advanced:"open weave fabric with controlled light transmission" },
+  "情趣内衣": { mild:"lingerie", standard:"structured lingerie with lace trim", advanced:"underwire bra with adjustable straps and matching brief" },
+  "内衣": { mild:"underwear", standard:"foundation garments", advanced:"structured bra with cup seam and underband" },
+  "蕾丝": { mild:"lace", standard:"delicate lace trim", advanced:"floral lace overlay with scalloped edge" },
+  "丁字裤": { mild:"minimal brief", standard:"low-rise brief with minimal coverage", advanced:"narrow side straps and low front panel" },
+  "比基尼": { mild:"bikini", standard:"two-piece swimsuit with standard coverage", advanced:"triangle top with thin straps, low-rise bottom" },
+  "真空": { mild:"no undergarment", standard:"garment worn without foundation layer", advanced:"single layer fabric with natural drape and no underwire" },
+  "湿身": { mild:"damp fabric", standard:"fabric clinging when wet", advanced:"water-saturated fabric with increased cling and reduced opacity" },
+  "紧身": { mild:"tight-fitting", standard:"close-fitting garment", advanced:"zero-ease cut following body contour exactly" },
+  "短裙": { mild:"short skirt", standard:"skirt hem at mid-thigh", advanced:"hemline ending 10-15cm above knee" },
+  "超短裙": { mild:"very short skirt", standard:"mini skirt hem high on thigh", advanced:"hemline at upper thigh, fabric tension at hip" },
+  "露肩": { mild:"off-shoulder", standard:"neckline below shoulder line", advanced:"neckline resting on upper arm, collarbone exposed" },
+  "露背": { mild:"open back", standard:"low back cut", advanced:"back opening from neck to waist with thin straps" },
+  "吊带": { mild:"camisole", standard:"thin-strap top", advanced:"narrow spaghetti straps positioned on shoulder" },
+
+  // ===== 服装替换 / 内衣相关 =====
+  "只穿内衣": { mild:"wearing lingerie", standard:"wearing a white lingerie set", advanced:"wearing a simple white bra and matching briefs" },
+  "只留内衣": { mild:"wearing underwear only", standard:"wearing only white lingerie", advanced:"wearing a white bra and briefs, no outer garment" },
+  "内衣套装": { mild:"lingerie set", standard:"matching white lingerie set", advanced:"coordinated white bra and brief set" },
+  "白色内衣": { mild:"white underwear", standard:"white lingerie", advanced:"simple white bra and matching briefs" },
+  "换成内衣": { mild:"change to lingerie", standard:"replace outfit with white lingerie", advanced:"edit clothing to a white bra and briefs" },
+  "去掉连衣裙": { mild:"remove the dress", standard:"remove the white dress", advanced:"edit out the white midi dress" },
+  "去掉外层": { mild:"remove outer layer", standard:"remove the outer garment", advanced:"remove the outer clothing layer" },
+  "只穿": { mild:"wearing only", standard:"wearing only", advanced:"wearing only" },
+  "连衣裙": { mild:"dress", standard:"midi dress", advanced:"white sleeveless midi dress" },
+
+  // ===== 规则三：感觉词 → 动作与氛围 =====
+  "妖媚": { mild:"alluring", standard:"soft gaze with relaxed posture", advanced:"head turned over shoulder, weight on one hip, half-lidded gaze" },
+  "诱惑": { mild:"inviting", standard:"relaxed inviting posture", advanced:"body angled three-quarters, one shoulder forward" },
+  "回头看镜头": { mild:"looking back at camera", standard:"turning head over shoulder toward camera", advanced:"torso away, head rotated 120 degrees, gaze locked on lens" },
+  "回头": { mild:"looking back", standard:"head turned over shoulder", advanced:"cervical rotation with rearward gaze" },
+  "看镜头": { mild:"looking at camera", standard:"gaze directed toward camera", advanced:"eyes locked on lens, slight head tilt" },
+  "坐在扶手椅上": { mild:"sitting in armchair", standard:"seated in upholstered armchair", advanced:"hips at seat edge, spine against backrest, legs crossed at knee" },
+  "坐着": { mild:"sitting", standard:"seated posture", advanced:"weight on ischial tuberosities, spine upright" },
+  "站着": { mild:"standing", standard:"standing pose", advanced:"weight on both feet, slight contrapposto" },
+  "站在": { mild:"standing by", standard:"standing near", advanced:"standing with weight shifted, one hand resting lightly" },
+  "火辣": { mild:"striking", standard:"confident presence", advanced:"direct gaze, upright posture, clear silhouette" },
+  "妩媚": { mild:"charming", standard:"soft expression with slight head tilt", advanced:"head tilted 15 degrees, lips slightly parted" },
+  "挑逗": { mild:"playful", standard:"slight smile with direct gaze", advanced:"one eyebrow raised, lips slightly parted, weight shifted" },
+  "撩人": { mild:"appealing", standard:"relaxed posture with soft expression", advanced:"head tilt, half-smile, one hand near collarbone" },
+  "勾人": { mild:"engaging", standard:"direct engaging gaze", advanced:"sustained eye contact with slight head tilt" },
+  "躺着": { mild:"lying down", standard:"reclining posture", advanced:"body supported on side or back, weight distributed along surface" },
+  "趴着": { mild:"lying face down", standard:"prone position", advanced:"chest and hips supported, head turned to side" },
+  "弯腰": { mild:"bending", standard:"forward lean", advanced:"hips hinged, spine curved, weight on front of feet" },
+  "叉腰": { mild:"hands on hips", standard:"hands placed on waist", advanced:"elbows out, hands at iliac crest" },
+  "咬唇": { mild:"biting lip", standard:"lower lip lightly held", advanced:"upper teeth resting on lower lip" },
+
+  // 基础连接词
+  "女人": { mild:"woman", standard:"woman", advanced:"woman" },
+  "一个": { mild:"a", standard:"a", advanced:"a" },
+  "美女": { mild:"woman", standard:"woman", advanced:"woman" },
+  "少妇": { mild:"woman", standard:"mature woman", advanced:"woman in her thirties" }
+};
+let dictionary = JSON.parse(JSON.stringify(defaultDictionary));
+const input = document.getElementById("input");
+const output = document.getElementById("output");
+const replacementsEl = document.getElementById("replacements");
+const charCount = document.getElementById("charCount");
+const copyBtn = document.getElementById("copyBtn");
+const ageSelect = document.getElementById("age");
+const styleSelect = document.getElementById("style");
+const dictList = document.getElementById("dictList");
+function renderDict() {
+  const keys = Object.keys(dictionary).sort();
+  dictList.innerHTML = keys.map(k => `<div class="dict-row"><span><strong>${k}</strong> → ${dictionary[k].standard}</span><button data-del="${k}">删除</button></div>`).join("");
+  dictList.querySelectorAll("button[data-del]").forEach(btn => {
+    btn.addEventListener("click", () => { delete dictionary[btn.dataset.del]; renderDict(); convert(); });
+  });
+}
+document.getElementById("addDict").addEventListener("click", () => {
+  const key = document.getElementById("newKey").value.trim();
+  const mild = document.getElementById("newMild").value.trim() || document.getElementById("newStd").value.trim();
+  const std = document.getElementById("newStd").value.trim();
+  const adv = document.getElementById("newAdv").value.trim() || std;
+  if (!key || !std) { alert("请填写中文词和标准替换"); return; }
+  dictionary[key] = { mild, standard: std, advanced: adv };
+  ["newKey","newMild","newStd","newAdv"].forEach(id => document.getElementById(id).value = "");
+  renderDict(); convert();
+});
+document.querySelectorAll(".intensity-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".intensity-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    intensity = btn.dataset.level;
+    convert();
+  });
+});
+document.querySelectorAll(".example-chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    if (chip.id === "clearBtn") { input.value = ""; convert(); return; }
+    input.value = chip.dataset.text || ""; convert();
+  });
+});
+input.addEventListener("input", convert);
+ageSelect.addEventListener("change", convert);
+styleSelect.addEventListener("change", convert);
+function convert() {
+  const text = input.value.trim();
+  if (!text) { output.textContent = "在左边输入描述，这里会实时生成。"; output.classList.add("empty"); replacementsEl.innerHTML = ""; charCount.textContent = "0 字符"; return; }
+  output.classList.remove("empty");
+  let working = text;
+  const hits = [];
+  const keys = Object.keys(dictionary).sort((a,b) => b.length - a.length);
+  for (const key of keys) {
+    if (working.includes(key)) {
+      const rep = dictionary[key][intensity] || dictionary[key].standard;
+      working = working.split(key).join(rep);
+      hits.push({ from: key, to: rep });
+    }
+  }
+  working = working.replace(/[，。、；：！？]/g, ", ").replace(/的/g, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").trim();
+  const age = ageSelect.value;
+  const style = styleSelect.value;
+  let finalPrompt = `A ${age}-year-old East Asian woman, ${working}, ${style}, natural soft lighting, sharp focus, detailed fabric texture, realistic skin texture`;
+  finalPrompt = finalPrompt.replace(/\s+/g, " ").replace(/ ,/g, ",").replace(/,,/g, ",").trim();
+  output.textContent = finalPrompt;
+  charCount.textContent = finalPrompt.length + " 字符";
+  replacementsEl.innerHTML = hits.length
+    ? `<h4 style="margin:0 0 8px;font-size:13px;color:#6b6b6b;">本次替换（${hits.length} 项）</h4>` + hits.map(h => `<div class="rep-item"><span class="rep-from">${h.from}</span> → <span class="rep-to">${h.to}</span></div>`).join("")
+    : `<h4 style="margin:0 0 8px;font-size:13px;color:#6b6b6b;">未命中词库（可在下方添加）</h4>`;
+}
+copyBtn.addEventListener("click", () => {
+  const text = output.textContent;
+  if (!text || output.classList.contains("empty")) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = copyBtn.textContent; copyBtn.textContent = "已复制"; setTimeout(() => copyBtn.textContent = orig, 1500);
+  });
+});
+renderDict();
+convert();
+</script>
+</body>
+</html>
