@@ -169,6 +169,15 @@ const defaultDictionary = {
   "只穿": { mild:"wearing only", standard:"wearing only", advanced:"wearing only" },
   "连衣裙": { mild:"dress", standard:"midi dress", advanced:"white sleeveless midi dress" },
 
+  // ===== 更多常见描述 =====
+  "保留乳贴": { mild:"wearing pasties", standard:"wearing adhesive pasties", advanced:"wearing small adhesive pasties" },
+  "乳贴": { mild:"pasties", standard:"adhesive pasties", advanced:"small adhesive pasties" },
+  "把内衣去掉": { mild:"remove the underwear", standard:"remove the lingerie", advanced:"edit out the underwear" },
+  "去掉内衣": { mild:"remove underwear", standard:"remove the lingerie", advanced:"edit out the undergarments" },
+  "去掉": { mild:"remove", standard:"remove", advanced:"edit out" },
+  "保留": { mild:"keep", standard:"keep", advanced:"preserve" },
+  "把": { mild:"", standard:"", advanced:"" },
+
   // ===== 规则三：感觉词 → 动作与氛围 =====
   "妖媚": { mild:"alluring", standard:"soft gaze with relaxed posture", advanced:"head turned over shoulder, weight on one hip, half-lidded gaze" },
   "诱惑": { mild:"inviting", standard:"relaxed inviting posture", advanced:"body angled three-quarters, one shoulder forward" },
@@ -253,7 +262,15 @@ function convert() {
       hits.push({ from: key, to: rep });
     }
   }
-  working = working.replace(/[，。、；：！？]/g, ", ").replace(/的/g, " ").replace(/\s+/g, " ").replace(/ ,/g, ",").trim();
+  working = working
+    .replace(/[，。、；：！？]/g, ", ")
+    .replace(/的/g, " ")
+    .replace(/把/g, "")
+    .replace(/保留/g, "keep ")
+    .replace(/去掉/g, "remove ")
+    .replace(/\s+/g, " ")
+    .replace(/ ,/g, ",")
+    .trim();
   const age = ageSelect.value;
   const style = styleSelect.value;
   let finalPrompt = `A ${age}-year-old East Asian woman, ${working}, ${style}, natural soft lighting, sharp focus, detailed fabric texture, realistic skin texture`;
