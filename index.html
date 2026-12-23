@@ -177,6 +177,9 @@ const defaultDictionary = {
   "去掉": { mild:"remove", standard:"remove", advanced:"edit out" },
   "保留": { mild:"keep", standard:"keep", advanced:"preserve" },
   "把": { mild:"", standard:"", advanced:"" },
+  "窗边": { mild:"by the window", standard:"standing near the window", advanced:"positioned beside a window" },
+  "穿": { mild:"wearing", standard:"wearing", advanced:"wearing" },
+  "地": { mild:"", standard:"", advanced:"" },
 
   // ===== 规则三：感觉词 → 动作与氛围 =====
   "妖媚": { mild:"alluring", standard:"soft gaze with relaxed posture", advanced:"head turned over shoulder, weight on one hip, half-lidded gaze" },
@@ -262,14 +265,17 @@ function convert() {
       hits.push({ from: key, to: rep });
     }
   }
+  // Clean residual Chinese punctuation, common connectors, and leftover Chinese characters
   working = working
     .replace(/[，。、；：！？]/g, ", ")
     .replace(/的/g, " ")
-    .replace(/把/g, "")
-    .replace(/保留/g, "keep ")
-    .replace(/去掉/g, "remove ")
+    .replace(/地/g, " ")
+    .replace(/穿/g, "wearing ")
+    .replace(/在/g, " ")
+    .replace(/[\u4e00-\u9fff]+/g, " ")
     .replace(/\s+/g, " ")
     .replace(/ ,/g, ",")
+    .replace(/,,+/g, ",")
     .trim();
   const age = ageSelect.value;
   const style = styleSelect.value;
